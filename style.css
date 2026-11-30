@@ -2278,3 +2278,61 @@ body.dark-mode .ripple {
     cursor: not-allowed;
     transform: none;
 }
+
+/* ============================================================
+   DESKTOP PHONE-FRAME MODE
+   On wide screens the whole app is constrained to a phone-sized
+   column and centered, so it looks identical to a real phone.
+   ============================================================ */
+@media (min-width: 600px) {
+    :root {
+        --phone-width: 414px;
+    }
+
+    html {
+        height: 100%;
+        overflow: hidden;
+        background: #080b14; /* neutral desktop backdrop around the phone */
+    }
+
+    /* Body becomes the phone screen.
+       transform creates a containing block so every position:fixed
+       child (bottom nav, preview sheet, panels, modals) anchors to
+       this frame instead of the whole browser window. */
+    body {
+        position: relative;
+        width: var(--phone-width);
+        max-width: 100vw;
+        height: 100vh;
+        height: 100dvh;
+        margin: 0 auto;
+        padding: 0 !important;
+        overflow: hidden;
+        transform: translateZ(0);
+        box-shadow: 0 0 0 1px var(--border-color), 0 24px 70px rgba(0, 0, 0, 0.55);
+    }
+
+    /* Main content owns the scrolling inside the frame */
+    #mainAppContent {
+        height: 100%;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        padding: 20px 16px calc(var(--nav-height) + env(safe-area-inset-bottom, 0px) + 36px);
+    }
+
+    /* Full-screen overlays using viewport units must follow the frame */
+    .update-overlay {
+        width: 100% !important;
+        height: 100% !important;
+    }
+
+    /* Marquee should start from the frame edge, not the browser edge */
+    #announcementScrollText {
+        animation-name: marquee-frame;
+    }
+}
+
+@keyframes marquee-frame {
+    0%   { transform: translateX(414px); }
+    100% { transform: translateX(-100%); }
+}

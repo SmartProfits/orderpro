@@ -1674,7 +1674,7 @@ function generateText(forWhatsApp) {
 
     let hours = now.getHours();
     const minutes = String(now.getMinutes()).padStart(2, '0');
-    const ampm = hours >= 12 ? 'AM' : 'PM';
+    const ampm = hours >= 12 ? 'PM' : 'AM';
     hours = hours % 12 || 12;
     const timeStr = `${hours}:${minutes} ${ampm}`;
     const dateStr = `${day} ${monthStr} ${year} · ${timeStr}`;
