@@ -1214,7 +1214,14 @@ function previewAnnouncement() {
         (document.getElementById('dashboardUserName')?.textContent || "Admin");
     const prev = document.getElementById('announcementPreview');
     const inner = prev.querySelector('div');
-    inner.textContent = `[${creatorName}]: ${text}`;
+    if (!inner.querySelector('.xmas-reindeer')) {
+        inner.insertAdjacentHTML('afterbegin',
+            '<span class="xmas-reindeer" aria-hidden="true">🦌</span>');
+    }
+    const previewTextNode = inner.querySelector('.preview-text') || document.createElement('span');
+    previewTextNode.className = 'preview-text';
+    previewTextNode.textContent = `[${creatorName}]: ${text}`;
+    if (!previewTextNode.parentNode) inner.appendChild(previewTextNode);
 
     const bgType = document.getElementById('announcementBgType').value;
     if (bgType === 'solid') {
@@ -1222,7 +1229,7 @@ function previewAnnouncement() {
     } else if (bgType === 'custom') {
         prev.style.background = `linear-gradient(45deg, ${document.getElementById('announcementGradientStart').value}, ${document.getElementById('announcementGradientEnd').value})`;
     } else {
-        prev.style.background = 'linear-gradient(45deg, #6366f1, #a855f7)';
+        prev.style.background = 'linear-gradient(90deg, #7f1d1d, #b91c1c, #166534)';
     }
 
     prev.style.color = document.getElementById('announcementTextColor').value;
@@ -1682,13 +1689,13 @@ function generateText(forWhatsApp) {
 
     // 构建头部信息
     const storeName = selectedStore ? selectedStore.value.replace(/\*/g, '').trim() : '';
-    const addOnTag = hasAddOn ? ' 💥(ADD ON)' : '';
+    const addOnTag = hasAddOn ? ' 🎁(ADD ON)' : '';
     if (storeName) {
-        result += `🏪 ${storeName}${addOnTag}  |  👤 ${userName}\n`;
+        result += `🎄 ${storeName}${addOnTag}  |  🎅 ${userName}\n`;
     } else {
-        result += `👤 ${userName}${addOnTag}\n`;
+        result += `🎅 ${userName}${addOnTag}\n`;
     }
-    result += `📅 ${dateStr}\n`;
+    result += `❄️ ${dateStr}\n`;
 
     // 处理商品分类和计数
     const categorizedItems = {};
@@ -1709,12 +1716,12 @@ function generateText(forWhatsApp) {
     }
 
     const formattedTotalItems = Number.isInteger(totalItems) ? totalItems : parseFloat(totalItems.toFixed(2));
-    result += `📦 Total Items: *${formattedTotalItems}*\n`;
+    result += `🎁 Total Gifts: *${formattedTotalItems}*\n`;
 
     // 构建商品列表
     for (const [cat, items] of Object.entries(categorizedItems)) {
         if (items.length > 0) {
-            result += `\n🔹🔸🔹 ${cat}  🔹🔸🔹\n`;
+            result += `\n🎄✨🎄 ${cat}  🎄✨🎄\n`;
 
             items.forEach(item => {
                 const unit = item.unit || 'ctn'; // 默认单位 ctn
@@ -1734,7 +1741,7 @@ function generateText(forWhatsApp) {
         }
     }
 
-    result += '\n_App Version 2.6_';
+    result += '\n🎄 Merry Christmas · App Version 2.6_';
 
     return result;
 }
@@ -2118,8 +2125,12 @@ function triggerWhatsAppCelebration() {
 function copyAndSendWhatsApp() {
     playEffect('success');
 
-    // Trigger celebratory WhatsApp dual fireworks
-    triggerWhatsAppCelebration();
+    // Christmas gift-wrapping particle animation (replaces fireworks)
+    if (typeof window.playGiftWrapAnimation === 'function') {
+        window.playGiftWrapAnimation();
+    } else {
+        triggerWhatsAppCelebration();
+    }
 
     // Visual button state
     const btn = document.getElementById('btnSendWhatsApp');
@@ -2130,11 +2141,11 @@ function copyAndSendWhatsApp() {
         titleEl = btn.querySelector('.whatsapp-btn-title');
         if (titleEl) {
             oldTitle = titleEl.textContent;
-            titleEl.textContent = '🚀 Sending Order...';
+            titleEl.textContent = '🎁 Wrapping Order...';
         }
     }
 
-    showOrderNotice('🚀 Dispatching to WhatsApp...');
+    showOrderNotice('🎁 Packing your order for WhatsApp...');
 
     const text = generateText(true);
     const url = `https://wa.me/?text=${encodeURIComponent(text)}`;
@@ -2144,7 +2155,7 @@ function copyAndSendWhatsApp() {
             if (titleEl && oldTitle) titleEl.textContent = oldTitle;
         }
         window.open(url, '_blank');
-    }, 850);
+    }, 1150);
 }
 
 function copyOrderText() {
@@ -2250,6 +2261,17 @@ window.addEventListener('load', () => {
             textEl.id = 'announcementScrollText';
             banner.appendChild(textEl);
         }
+        // Ensure reindeer + text child nodes exist inside the scroller
+        if (textEl && !textEl.querySelector('.xmas-reindeer')) {
+            const deerWrap = document.createElement('span');
+            deerWrap.className = 'xmas-reindeer';
+            deerWrap.setAttribute('aria-hidden', 'true');
+            deerWrap.textContent = '🦌';
+            const textSpan = document.createElement('span');
+            textSpan.id = 'announcementTextContent';
+            textEl.insertBefore(textSpan, textEl.firstChild);
+            textEl.insertBefore(deerWrap, textEl.firstChild);
+        }
 
         if (!data || !data.enabled || !data.text) {
             banner.style.display = 'none';
@@ -2266,7 +2288,9 @@ window.addEventListener('load', () => {
 
         if (hasStarted && notExpired) {
             const name = data.createdByName ? `[${data.createdByName}]: ` : '';
-            textEl.textContent = name + data.text;
+            const textContentEl = document.getElementById('announcementTextContent');
+            if (textContentEl) textContentEl.textContent = name + data.text;
+            else textEl.textContent = name + data.text;
             banner.style.display = 'flex';
             document.body.style.paddingTop = '62px'; // 38px banner + 24px normal padding
 
@@ -2276,7 +2300,7 @@ window.addEventListener('load', () => {
             } else if (data.background && data.background.type === 'custom' && data.background.startColor && data.background.endColor) {
                 banner.style.background = `linear-gradient(45deg, ${data.background.startColor}, ${data.background.endColor})`;
             } else {
-                banner.style.background = 'linear-gradient(45deg, #6366f1, #a855f7)';
+                banner.style.background = 'linear-gradient(90deg, #7f1d1d, #b91c1c, #166534)';
             }
 
             banner.style.fontSize = data.fontSize || '16px';
