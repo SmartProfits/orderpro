@@ -1260,7 +1260,7 @@
                 // 品牌标题（顶部，加粗，约 8.5pt = 3mm 高）
                 ctx.fillStyle = '#000000';
                 ctx.font = `bold ${mm(3)}px 'Outfit', 'Inter', sans-serif`;
-                ctx.fillText(BRAND.toUpperCase(), cx, mm(GRID_TOP + row * LABEL_H + 7));
+                ctx.fillText(BRAND.toUpperCase(), cx, mm(GRID_TOP + row * LABEL_H + 9));
 
                 // 价格文字
                 const raw = (item.text || '').trim();
@@ -1276,11 +1276,11 @@
                 // 价格主文字（30pt ≈ 10.6mm 高）
                 ctx.fillStyle = '#000000';
                 ctx.font = `bold ${mm(10.6)}px 'Outfit', 'Inter', sans-serif`;
-                ctx.fillText(main, cx, mm(GRID_TOP + row * LABEL_H + LABEL_H / 2 + 3));
+                ctx.fillText(main, cx, mm(GRID_TOP + row * LABEL_H + LABEL_H / 2 + 5));
                 // 副文字
                 if (sub) {
                     ctx.font = `600 ${mm(3.2)}px 'Outfit', 'Inter', sans-serif`;
-                    ctx.fillText(sub, cx, mm(GRID_TOP + row * LABEL_H + LABEL_H / 2 + 12));
+                    ctx.fillText(sub, cx, mm(GRID_TOP + row * LABEL_H + LABEL_H / 2 + 14));
                 }
             });
 
