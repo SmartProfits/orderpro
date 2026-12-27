@@ -1214,10 +1214,6 @@ function previewAnnouncement() {
         (document.getElementById('dashboardUserName')?.textContent || "Admin");
     const prev = document.getElementById('announcementPreview');
     const inner = prev.querySelector('div');
-    if (!inner.querySelector('.xmas-reindeer')) {
-        inner.insertAdjacentHTML('afterbegin',
-            '<span class="xmas-reindeer" aria-hidden="true">🦌</span>');
-    }
     const previewTextNode = inner.querySelector('.preview-text') || document.createElement('span');
     previewTextNode.className = 'preview-text';
     previewTextNode.textContent = `[${creatorName}]: ${text}`;
@@ -1689,13 +1685,13 @@ function generateText(forWhatsApp) {
 
     // 构建头部信息
     const storeName = selectedStore ? selectedStore.value.replace(/\*/g, '').trim() : '';
-    const addOnTag = hasAddOn ? ' 🎁(ADD ON)' : '';
+    const addOnTag = hasAddOn ? ' (ADD ON)' : '';
     if (storeName) {
-        result += `🎄 ${storeName}${addOnTag}  |  🎅 ${userName}\n`;
+        result += `🏪 ${storeName}${addOnTag}  |  👤 ${userName}\n`;
     } else {
-        result += `🎅 ${userName}${addOnTag}\n`;
+        result += `👤 ${userName}${addOnTag}\n`;
     }
-    result += `❄️ ${dateStr}\n`;
+    result += `📅 ${dateStr}\n`;
 
     // 处理商品分类和计数
     const categorizedItems = {};
@@ -1716,12 +1712,12 @@ function generateText(forWhatsApp) {
     }
 
     const formattedTotalItems = Number.isInteger(totalItems) ? totalItems : parseFloat(totalItems.toFixed(2));
-    result += `🎁 Total Gifts: *${formattedTotalItems}*\n`;
+    result += `Total Items: *${formattedTotalItems}*\n`;
 
     // 构建商品列表
     for (const [cat, items] of Object.entries(categorizedItems)) {
         if (items.length > 0) {
-            result += `\n🎄✨🎄 ${cat}  🎄✨🎄\n`;
+            result += `\n🔹🔸🔹 ${cat} 🔹🔸🔹\n`;
 
             items.forEach(item => {
                 const unit = item.unit || 'ctn'; // 默认单位 ctn
@@ -1741,7 +1737,7 @@ function generateText(forWhatsApp) {
         }
     }
 
-    result += '\n🎄 Merry Christmas · App Version 2.6_';
+    result += '\nApp Version 2.6_';
 
     return result;
 }
@@ -2125,12 +2121,8 @@ function triggerWhatsAppCelebration() {
 function copyAndSendWhatsApp() {
     playEffect('success');
 
-    // Christmas gift-wrapping particle animation (replaces fireworks)
-    if (typeof window.playGiftWrapAnimation === 'function') {
-        window.playGiftWrapAnimation();
-    } else {
-        triggerWhatsAppCelebration();
-    }
+    // Trigger celebratory WhatsApp dual fireworks
+    triggerWhatsAppCelebration();
 
     // Visual button state
     const btn = document.getElementById('btnSendWhatsApp');
@@ -2141,11 +2133,11 @@ function copyAndSendWhatsApp() {
         titleEl = btn.querySelector('.whatsapp-btn-title');
         if (titleEl) {
             oldTitle = titleEl.textContent;
-            titleEl.textContent = '🎁 Wrapping Order...';
+            titleEl.textContent = '🚀 Sending Order...';
         }
     }
 
-    showOrderNotice('🎁 Packing your order for WhatsApp...');
+    showOrderNotice('🚀 Dispatching to WhatsApp...');
 
     const text = generateText(true);
     const url = `https://wa.me/?text=${encodeURIComponent(text)}`;
@@ -2261,16 +2253,11 @@ window.addEventListener('load', () => {
             textEl.id = 'announcementScrollText';
             banner.appendChild(textEl);
         }
-        // Ensure reindeer + text child nodes exist inside the scroller
-        if (textEl && !textEl.querySelector('.xmas-reindeer')) {
-            const deerWrap = document.createElement('span');
-            deerWrap.className = 'xmas-reindeer';
-            deerWrap.setAttribute('aria-hidden', 'true');
-            deerWrap.textContent = '🦌';
+        // Ensure text child node exists inside the scroller
+        if (textEl && !textEl.querySelector('#announcementTextContent')) {
             const textSpan = document.createElement('span');
             textSpan.id = 'announcementTextContent';
             textEl.insertBefore(textSpan, textEl.firstChild);
-            textEl.insertBefore(deerWrap, textEl.firstChild);
         }
 
         if (!data || !data.enabled || !data.text) {
