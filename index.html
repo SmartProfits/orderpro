@@ -755,9 +755,6 @@
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
     <script src="script.js?v=2.6.7"></script>
 
-    <!-- jsPDF 用于价格标签工具一键直接下载 PDF -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-
     <!-- ============================================================
          价格标签打印工具 (Price Label Tool) - 全屏弹窗
          从 price.html 整合进 Setting
@@ -941,7 +938,7 @@
                 </div>
                 <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                     <button id="pl-btn-reset" class="pl-btn pl-btn-danger">Reset</button>
-                    <button id="pl-btn-download-pdf" class="pl-btn pl-btn-green">下载 PDF</button>
+                    <button id="pl-btn-download-img" class="pl-btn pl-btn-green">下载</button>
                     <button onclick="closePriceLabelTool()" class="pl-btn pl-btn-ghost">关闭</button>
                 </div>
             </div>
@@ -1191,8 +1188,8 @@
                 plEl('pl-reset-modal').classList.remove('show');
                 plShowToast('已清空所有标签');
             });
-            plEl('pl-btn-download-pdf').addEventListener('click', () => {
-                plDownloadPDF();
+            plEl('pl-btn-download-img').addEventListener('click', () => {
+                plDownloadImage();
             });
             window.addEventListener('resize', () => {
                 if (document.getElementById('price-label-overlay').style.display === 'flex') plUpdateScale();
@@ -1200,57 +1197,70 @@
         }
 
         /**
-         * 用 jsPDF 按毫米坐标直接绘制标签，一键下载 PDF。
-         * 完全绕开 html2canvas（DOM 截图）导致的 grid/mm 渲染错位、多页问题。
+         * 用 Canvas 按高分辨率绘制标签，一键下载高清 PNG 图片。
+         * 与 PDF 使用相同的毫米坐标与文字排版，保证两者一致。
          */
-        function plDownloadPDF() {
-            if (typeof window.jspdf === 'undefined' || !window.jspdf.jsPDF) {
-                plShowToast('PDF 组件加载中，请稍后再试');
-                return;
-            }
-            const { jsPDF } = window.jspdf;
-            const btn = plEl('pl-btn-download-pdf');
+        function plDownloadImage() {
+            const btn = plEl('pl-btn-download-img');
             btn.disabled = true;
-            plShowToast('正在生成 PDF...');
+            plShowToast('正在生成高清图片...');
 
             // A4 横向 (mm)
-            const PAGE_W = 297, PAGE_H = 210;
             const LABEL_W = 80, LABEL_H = 35;
-            const PAD_X = 28.5;           // 左右各 28.5mm 留白
-            const GRID_LEFT = PAD_X;      // 网格起始 x
-            const GRID_TOP = 0;           // 网格起始 y
+            const PAD_X = 28.5;
+            const GRID_LEFT = PAD_X;
+            const GRID_TOP = 0;
 
-            const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+            // 高分辨率：300 DPI (1mm ≈ 11.811px)，A4 横向 ≈ 3508 x 2480
+            const DPI = 300;
+            const PX_PER_MM = DPI / 25.4;
+            const W = Math.round(297 * PX_PER_MM);
+            const H = Math.round(210 * PX_PER_MM);
 
-            // 1. 先画所有标签格的浅灰虚线分隔线（裁剪对准线）
-            doc.setDrawColor(156, 163, 175); // #9ca3af
-            doc.setLineDashPattern([0.8, 0.8], 0);
-            doc.setLineWidth(0.15);
-            // 竖线（列分隔）：列 1、2 的右边界，以及网格左右外框
+            const canvas = document.createElement('canvas');
+            canvas.width = W;
+            canvas.height = H;
+            const ctx = canvas.getContext('2d');
+
+            // 白底
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, W, H);
+
+            const mm = (v) => v * PX_PER_MM;
+
+            // 1. 浅灰虚线分隔线
+            ctx.strokeStyle = '#9ca3af';
+            ctx.lineWidth = mm(0.25);
+            ctx.setLineDash([mm(0.8), mm(0.8)]);
             for (let c = 0; c <= PL_COLS; c++) {
-                const x = GRID_LEFT + c * LABEL_W;
-                doc.line(x, GRID_TOP, x, GRID_TOP + PL_ROWS * LABEL_H);
+                const x = mm(GRID_LEFT + c * LABEL_W);
+                ctx.beginPath();
+                ctx.moveTo(x, mm(GRID_TOP));
+                ctx.lineTo(x, mm(GRID_TOP + PL_ROWS * LABEL_H));
+                ctx.stroke();
             }
-            // 横线（行分隔）
             for (let r = 0; r <= PL_ROWS; r++) {
-                const y = GRID_TOP + r * LABEL_H;
-                doc.line(GRID_LEFT, y, GRID_LEFT + PL_COLS * LABEL_W, y);
+                const y = mm(GRID_TOP + r * LABEL_H);
+                ctx.beginPath();
+                ctx.moveTo(mm(GRID_LEFT), y);
+                ctx.lineTo(mm(GRID_LEFT + PL_COLS * LABEL_W), y);
+                ctx.stroke();
             }
-            doc.setLineDashPattern([], 0); // 复位实线
+            ctx.setLineDash([]);
 
             // 2. 逐格绘制品牌标题 + 价格文字
             const BRAND = 'Ole Ole Malaysia';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'alphabetic';
             plLabels.forEach((item, idx) => {
                 const col = idx % PL_COLS;
                 const row = Math.floor(idx / PL_COLS);
-                const cx = GRID_LEFT + col * LABEL_W + LABEL_W / 2;  // 格中心 x
-                const cy = GRID_TOP + row * LABEL_H + LABEL_H / 2;   // 格中心 y
+                const cx = mm(GRID_LEFT + col * LABEL_W + LABEL_W / 2);
 
-                // 品牌标题（顶部，8.5pt 粗体大写）—— 基线往下移到 7mm，避免文字顶部被裁
-                doc.setFont('helvetica', 'bold');
-                doc.setFontSize(8.5);
-                doc.setTextColor(0, 0, 0);
-                doc.text(BRAND.toUpperCase(), cx, GRID_TOP + row * LABEL_H + 7, { align: 'center' });
+                // 品牌标题（顶部，加粗，约 8.5pt = 3mm 高）
+                ctx.fillStyle = '#000000';
+                ctx.font = `bold ${mm(3)}px 'Outfit', 'Inter', sans-serif`;
+                ctx.fillText(BRAND.toUpperCase(), cx, mm(GRID_TOP + row * LABEL_H + 7));
 
                 // 价格文字
                 const raw = (item.text || '').trim();
@@ -1260,24 +1270,34 @@
                 if (m) {
                     main = 'RM ' + m[2];
                     sub = (m[3] || '').trim();
-                    // 多行剩余
                     const rest = raw.split(/\r?\n/).slice(1).join(' ').trim();
                     if (rest) sub = sub ? sub + ' ' + rest : rest;
                 }
-                doc.setFont('helvetica', 'bold');
-                doc.setFontSize(30);
-                doc.setTextColor(0, 0, 0);
-                doc.text(main, cx, cy + 3, { align: 'center' });
+                // 价格主文字（30pt ≈ 10.6mm 高）
+                ctx.fillStyle = '#000000';
+                ctx.font = `bold ${mm(10.6)}px 'Outfit', 'Inter', sans-serif`;
+                ctx.fillText(main, cx, mm(GRID_TOP + row * LABEL_H + LABEL_H / 2 + 3));
+                // 副文字
                 if (sub) {
-                    doc.setFontSize(9);
-                    doc.text(sub, cx, cy + 12, { align: 'center' });
+                    ctx.font = `600 ${mm(3.2)}px 'Outfit', 'Inter', sans-serif`;
+                    ctx.fillText(sub, cx, mm(GRID_TOP + row * LABEL_H + LABEL_H / 2 + 12));
                 }
             });
 
-            // 3. 保存
-            doc.save(`A4标签_横向_${new Date().toISOString().slice(0, 10)}.pdf`);
-            btn.disabled = false;
-            plShowToast('PDF 下载成功！');
+            // 3. 导出高清 PNG
+            canvas.toBlob((blob) => {
+                if (!blob) { btn.disabled = false; plShowToast('生成失败，请重试'); return; }
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `A4标签_横向_${new Date().toISOString().slice(0, 10)}.png`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                btn.disabled = false;
+                plShowToast('高清图片下载成功！');
+            }, 'image/png');
         }
     </script>
 </body>
